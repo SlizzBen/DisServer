@@ -5,11 +5,18 @@ import { Server } from "socket.io";
 import { RoomStore } from "./socket/roomStore";
 import { registerSocketHandlers } from "./socket/registerSocketHandlers";
 
-const PORT = 3001;
+const PORT = Number(process.env.PORT ?? 3001);
+const CLIENT_URL = process.env.CLIENT_URL ?? "http://localhost:5173";
 
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: [CLIENT_URL],
+    credentials: true,
+  })
+);
+
 app.use(express.json());
 
 app.get("/health", (_req, res) => {
@@ -20,7 +27,8 @@ const httpServer = http.createServer(app);
 
 const io = new Server(httpServer, {
   cors: {
-    origin: "*",
+    origin: [CLIENT_URL],
+    credentials: true,
   },
 });
 
@@ -28,6 +36,6 @@ const roomStore = new RoomStore();
 
 registerSocketHandlers(io, roomStore);
 
-httpServer.listen(PORT, () => {
-  console.log(`HTTP server running on http://localhost:${PORT}`);
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`HTTP server running on port ${PORT}`);
 });
